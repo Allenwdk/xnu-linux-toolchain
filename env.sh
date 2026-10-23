@@ -67,4 +67,15 @@ if [ -n "$_wno" ]; then
 fi
 unset _wno _diag _args
 
+
+# xnu's SETUP host tools (kextsymboltool, setsegname) are host programs that
+# expect macOS headers. Three places supply them: compat/ holds the BSD/libSystem
+# shims, cctools/include holds the mach-o headers, and Availability.h still comes
+# from the xnu tree -- $(SRCROOT) is left in for make to expand when the tools
+# are compiled. This points at the prefix instead of the fakeroot so a
+# bootstrap.sh-only prefix is enough; the patch's own default looks in
+# $(HOST_SDKROOT)/usr/include/compat.
+export HOST_COMPAT_CFLAGS="${HOST_COMPAT_CFLAGS:--include $XNU_LINUX_PREFIX/include/compat/hostcompat.h -I$XNU_LINUX_PREFIX/include/compat -I$XNU_LINUX_PREFIX/cctools/include -I\$(SRCROOT)/EXTERNAL_HEADERS}"
+export HOST_COMPAT_LIBS="${HOST_COMPAT_LIBS:--L$XNU_LINUX_PREFIX/lib -lhostcompat -luuid}"
+
 unset _XNL_SELF

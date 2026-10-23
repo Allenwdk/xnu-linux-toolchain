@@ -30,15 +30,23 @@ source scripts/linux-build-env.sh
 `bootstrap.sh --prefix DIR` 换安装位置（默认 `~/.local/xnu-linux`），
 `--fetch-only` 只取源码不编译。
 
-装完之后：
+装完之后**这套前缀是自足的**——不需要系统里的 libdispatch，也不需要任何
+Apple SDK：
 
 ```
 $PREFIX/bin/      shim（iig、plutil、xcrun、ld、ar、strip…）
-                  + 编出来的 mig、migcom、lzfse、unifdef、tcsh
+                  + 编出来的 mig、migcom、lzfse、unifdef、ninja、tcsh
                   + env.sh、werror-exceptions.txt
+$PREFIX/lib/      libhostcompat.a（xnu 的 SETUP 主机工具用）
+                  + libdispatch.so、libBlocksRuntime.so（cctools 的 ld64 要链）
+$PREFIX/include/  compat/（SETUP 工具的 macOS 头 shim）
+                  + Block.h、dispatch/
 $PREFIX/cctools/  cctools-port：Apple 的 ld64、ar、strip、nm、otool、lipo、
                   libtool、nmedit、codesign_allocate、ranlib
 ```
+
+`ld`/`ar`/… 编译时带了 `-Wl,-rpath,$PREFIX/lib`，所以拿去别的机器或 CI
+缓存里也能直接跑，不需要 `LD_LIBRARY_PATH`。
 
 ### 系统依赖
 
@@ -46,7 +54,7 @@ $PREFIX/cctools/  cctools-port：Apple 的 ld64、ar、strip、nm、otool、lipo
 | --- | --- |
 | clang 10+ / cmake / make | 编译 |
 | flex / bison / autoconf / automake | 编 mig（bootstrap_cmds） |
-| libdispatch + BlocksRuntime | cctools ld64 用（Arch：`pacman -S libdispatch`） |
+| ~~libdispatch + BlocksRuntime~~ | 以前是系统依赖，现在 `bootstrap.sh` 从 `swift-corelibs-libdispatch` 自建 |
 | python3 | `iig`、`plutil` 都是 Python |
 | pkg-config | cctools configure |
 
