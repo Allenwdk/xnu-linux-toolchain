@@ -78,4 +78,10 @@ unset _wno _diag _args
 export HOST_COMPAT_CFLAGS="${HOST_COMPAT_CFLAGS:--include $XNU_LINUX_PREFIX/include/compat/hostcompat.h -I$XNU_LINUX_PREFIX/include/compat -I$XNU_LINUX_PREFIX/cctools/include -I\$(SRCROOT)/EXTERNAL_HEADERS}"
 export HOST_COMPAT_LIBS="${HOST_COMPAT_LIBS:--L$XNU_LINUX_PREFIX/lib -lhostcompat -luuid}"
 
+# The shim headers themselves, for anything else that needs them -- xnu and
+# libplatform headers include <TargetConditionals.h>, which nothing in the
+# installhdrs output provides. build-xnu-4k-baseline.sh stages this directory
+# into the SDK root.
+export UNIXNU_HOST_COMPAT_INCLUDE="${UNIXNU_HOST_COMPAT_INCLUDE:-$XNU_LINUX_PREFIX/include/compat}"
+
 unset _XNL_SELF
