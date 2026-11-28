@@ -16,7 +16,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -verbose) shift;;
     -sdk|--sdk) sdk="$2"; shift 2;;
-    -find|--find) find=1; tool="$2"; shift 2;;
+    -f|-find|--find) find=1; tool="$2"; shift 2;;
     -show-sdk-path|--show-sdk-path) echo "$UNIXNU_SDKROOT"; exit 0;;
     -show-sdk-version|--show-sdk-version) echo "${UNIXNU_SDK_VERSION:-17.0}"; exit 0;;
     -show-sdk-build-version|--show-sdk-build-version) echo "${UNIXNU_SDK_BUILD:-21A326}"; exit 0;;
