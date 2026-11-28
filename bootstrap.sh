@@ -48,7 +48,7 @@ need pkg-config 'install pkg-config'
 
 # cctools-port's ld64 needs a blocks runtime and libdispatch. Distro packages
 # are fine; the fallback is the sources named in README.md.
-if ! ldconfig -p 2>/dev/null | grep -q libdispatch; then
+if ! (ldconfig -p 2>/dev/null || true) | grep -q libdispatch; then
   echo "bootstrap.sh: libdispatch not found -- install it (Arch: pacman -S libdispatch)" >&2
   exit 1
 fi
@@ -77,7 +77,7 @@ clone mig https://github.com/markmentovai/bootstrap_cmds.git cross_platform
   cd "$WORK/mig"
   autoreconf --install >/dev/null
   ./configure --prefix="$PREFIX" >/dev/null
-  make -j"$JOBS" >/dev/null
+  make -j"$JOBS" CFLAGS="-std=gnu17" >/dev/null
   install -m755 migcom.tproj/migcom "$PREFIX/bin/migcom"
   install -m755 migcom.tproj/mig.sh "$PREFIX/bin/mig"
 )
@@ -95,7 +95,7 @@ log "building unifdef"
 clone unifdef https://github.com/fanf2/unifdef.git
 (
   cd "$WORK/unifdef"
-  make -j"$JOBS" >/dev/null
+  make -j"$JOBS" CFLAGS="-std=gnu17" >/dev/null
   install -m755 unifdef "$PREFIX/bin/unifdef"
 )
 
@@ -106,7 +106,7 @@ if [ -x "$WORK/tcsh/configure" ] || [ -f "$WORK/tcsh/configure.ac" ]; then
     cd "$WORK/tcsh"
     [ -x ./configure ] || sh ./configure.gnu >/dev/null 2>&1 || autoreconf --install >/dev/null
     ./configure --prefix="$PREFIX" >/dev/null
-    make -j"$JOBS" >/dev/null
+    make -j"$JOBS" CFLAGS="-std=gnu17" >/dev/null
     install -m755 tcsh "$PREFIX/bin/tcsh"
   )
 fi
