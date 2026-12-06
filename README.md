@@ -277,6 +277,9 @@ docs/LINUX-BUILD.md              完整调研与实施记录
 | `llvm-clang-arm64-crypto-asm.patch` | `arm64_isa_compatibility.h` 按解析能力选 `qN`/`vN.4s`；上游 LLVM 拒绝 `sha256h q0, q1` |
 | `iig-method-forwarders.patch` | iig 不生成的转发体（`UserSetProperties` 等） |
 | `linux-link-shims.patch` | PGO 的 `__llvm_profile_*`、`__cxa_atexit`、`vm_tests.c` 用的旧 API 名 |
+| `../xnu-12377/linux-iokit-vtable-compare.patch` | 修复 `arm64e` 下上游 clang 缺失 `__builtin_load_member_function_pointer` 导致 `IOWorkLoop` / `IOServicePM` 虚表覆写检查被 LTO 折叠为 `false`（macOS 27.3 真机进桌面必需） |
+
+详见 [`docs/MACOS-27-ARM64E.md`](docs/MACOS-27-ARM64E.md)。
 
 `scripts/sync-patches.sh <device-repo>` 把它们同步进设备仓（构建按
 `find | sort` 从 `<device>/patches/xnu/` 应用）。本仓库是这些补丁的唯一来源。

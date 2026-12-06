@@ -83,7 +83,7 @@ clone mig https://github.com/markmentovai/bootstrap_cmds.git cross_platform
   cd "$WORK/mig"
   autoreconf --install >/dev/null
   ./configure --prefix="$PREFIX" >/dev/null
-  make -j"$JOBS" >/dev/null
+  make -j"$JOBS" CFLAGS="-std=gnu17" >/dev/null
   install -m755 migcom.tproj/migcom "$PREFIX/bin/migcom"
   install -m755 migcom.tproj/mig.sh "$PREFIX/bin/mig"
 )
@@ -127,7 +127,7 @@ if [ -x "$WORK/tcsh/configure" ] || [ -f "$WORK/tcsh/configure.ac" ]; then
     cd "$WORK/tcsh"
     [ -x ./configure ] || sh ./configure.gnu >/dev/null 2>&1 || autoreconf --install >/dev/null
     ./configure --prefix="$PREFIX" >/dev/null
-    make -j"$JOBS" >/dev/null
+    make -j"$JOBS" CFLAGS="-std=gnu17" >/dev/null
     install -m755 tcsh "$PREFIX/bin/tcsh"
   )
 fi
