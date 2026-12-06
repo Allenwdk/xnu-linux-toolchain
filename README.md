@@ -30,15 +30,23 @@ source scripts/linux-build-env.sh
 `bootstrap.sh --prefix DIR` 换安装位置（默认 `~/.local/xnu-linux`），
 `--fetch-only` 只取源码不编译。
 
-装完之后：
+装完之后**这套前缀是自足的**——不需要系统里的 libdispatch，也不需要任何
+Apple SDK：
 
 ```
 $PREFIX/bin/      shim（iig、plutil、xcrun、ld、ar、strip…）
-                  + 编出来的 mig、migcom、lzfse、unifdef、tcsh
+                  + 编出来的 mig、migcom、lzfse、unifdef、ninja、tcsh
                   + env.sh、werror-exceptions.txt
+$PREFIX/lib/      libhostcompat.a（xnu 的 SETUP 主机工具用）
+                  + libdispatch.so、libBlocksRuntime.so（cctools 的 ld64 要链）
+$PREFIX/include/  compat/（SETUP 工具的 macOS 头 shim）
+                  + Block.h、dispatch/
 $PREFIX/cctools/  cctools-port：Apple 的 ld64、ar、strip、nm、otool、lipo、
                   libtool、nmedit、codesign_allocate、ranlib
 ```
+
+`ld`/`ar`/… 编译时带了 `-Wl,-rpath,$PREFIX/lib`，所以拿去别的机器或 CI
+缓存里也能直接跑，不需要 `LD_LIBRARY_PATH`。
 
 ### 系统依赖
 
@@ -46,7 +54,7 @@ $PREFIX/cctools/  cctools-port：Apple 的 ld64、ar、strip、nm、otool、lipo
 | --- | --- |
 | clang 10+ / cmake / make | 编译 |
 | flex / bison / autoconf / automake | 编 mig（bootstrap_cmds） |
-| libdispatch + BlocksRuntime | cctools ld64 用（Arch：`pacman -S libdispatch`） |
+| ~~libdispatch + BlocksRuntime~~ | 以前是系统依赖，现在 `bootstrap.sh` 从 `swift-corelibs-libdispatch` 自建 |
 | python3 | `iig`、`plutil` 都是 Python |
 | pkg-config | cctools configure |
 
@@ -72,6 +80,21 @@ $EDITOR UniXNU/patches/xnu/你的补丁.patch
 UniXNU/scripts/check-xnu-patches.sh /path/to/UniXNU-uke
 cd UniXNU && ./unixnu build kernel -D ../UniXNU-uke
 ```
+
+**第一次**（`out/` 是空的）用这条：
+
+```bash
+cd UniXNU && ./scripts/build-kernel-cold.sh -D /path/to/device --defconfig uke-full_defconfig
+```
+
+设备板级的 `board.toml` 里那串 archive 会读一个 prelink candidate
+（`build/native-prelink/`），而 candidate 就是一个 prelinked 内核——互相需要。
+`build-kernel-cold.sh` 照 CI 的做法解开这个环：先用不带 archive 的
+`bootstrap_defconfig` 编一个内核当 candidate，再编真正的配置。
+之后再跑就退化成普通的 `unixnu build kernel`。
+
+配置名见 `<device>/configs/`：`uke-full_defconfig` 开完整 archive 列表；
+`uke_defconfig` 是 first-console，不开，归档要自己显式建。
 
 改补丁 → 补丁集哈希变 → `.cache/xnu-work` 重克隆重打 → **约 111 秒**。
 
@@ -271,10 +294,9 @@ docs/LINUX-BUILD.md              完整调研与实施记录
    `kIOReturnUnsupported`），没复刻 RPC 参数解码；`_Dispatch` 转发到 `Dispatch()`，
    后者也是桩。符号齐、能链接、能过 prelink 绑定，但**运行时 DriverKit 的
    RPC 派发不通**。写走 DriverKit 接口的驱动前必须补。
-3. **`libfirehose_kernel` 依赖的 SDK 私有头**（`chunk_private.h`、
-   `tracepoint_private.h`、`firehose_types_private.h`）是从 Apple SDK 提取的，
-   手工放在 fakeroot 里，本仓库没有脚本摆放——冷构建会缺头，且有再分发问题。
-   `sys/_pthread/_pthread_*.h` 由 `scripts/build-firehose-linux.sh` 自己生成。
+3. ~~`libfirehose_kernel` 的 SDK 私有头要手工放~~ **已解决**：这三份头就在
+   xnu 源码树的 `libkern/firehose/` 里（Apache 2.0），`build-firehose-linux.sh`
+   自己 stage。`sys/_pthread/_pthread_*.h` 同样由它生成。
 4. **构建对增量状态敏感**：改完 `iig` 要删 `build/xnu/**/DriverKit/*.h`；
    `installhdrs` 的产物会被 tree 装配清掉而 `kernel.py` 先跑 archive 再跑内核，
    冷启动要先跑一次 `build-xnu-4k-baseline.sh`；树搬家后旧 `.d` 里是过期绝对路径。
